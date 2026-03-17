@@ -23,11 +23,6 @@ An MCP (Model Context Protocol) server for sending messages via Telegram Bot API
 npm install -g telegram-chat-bot-mcp
 ```
 
-### Via npx (No Installation Required)
-```bash
-npx telegram-chat-bot-mcp
-```
-
 ## Telegram Bot Setup
 
 ### 1) Create Bot via @BotFather
@@ -129,13 +124,13 @@ claude mcp reconnect telegram
   }
 }
 ```
-
+``
 ### Cursor IDE
 
 **Configuration files:**
 - **Global**: `~/.cursor/mcp.json`
 - **Project**: `.cursor/mcp.json`
-
+``
 **Access:** Settings > MCP or direct file edit
 
 **Example:**
@@ -143,8 +138,7 @@ claude mcp reconnect telegram
 {
   "mcpServers": {
     "telegram": {
-      "command": "npx",
-      "args": ["-y", "telegram-chat-bot-mcp"],
+      "command": "telegram-chat-bot-mcp",
       "env": {
         "TELEGRAM_BOT_TOKEN": "<YOUR_BOT_TOKEN>",
         "TELEGRAM_CHAT_ID": "<YOUR_CHAT_ID>"
@@ -167,8 +161,7 @@ claude mcp reconnect telegram
 {
   "mcpServers": {
     "telegram": {
-      "command": "npx",
-      "args": ["-y", "telegram-chat-bot-mcp"],
+      "command": "telegram-chat-bot-mcp",
       "env": {
         "TELEGRAM_BOT_TOKEN": "<YOUR_BOT_TOKEN>",
         "TELEGRAM_CHAT_ID": "<YOUR_CHAT_ID>"
@@ -349,11 +342,6 @@ Telegram Bot API를 통해 메시지를 전송하는 MCP (Model Context Protocol
 npm install -g telegram-chat-bot-mcp
 ```
 
-### npx 사용 (설치 불필요)
-```bash
-npx telegram-chat-bot-mcp
-```
-
 ## Telegram 봇 설정
 
 ### 1) @BotFather로 봇 생성
@@ -469,8 +457,7 @@ claude mcp reconnect telegram
 {
   "mcpServers": {
     "telegram": {
-      "command": "npx",
-      "args": ["-y", "telegram-chat-bot-mcp"],
+      "command": "telegram-chat-bot-mcp",
       "env": {
         "TELEGRAM_BOT_TOKEN": "<YOUR_BOT_TOKEN>",
         "TELEGRAM_CHAT_ID": "<YOUR_CHAT_ID>"
@@ -493,8 +480,7 @@ claude mcp reconnect telegram
 {
   "mcpServers": {
     "telegram": {
-      "command": "npx",
-      "args": ["-y", "telegram-chat-bot-mcp"],
+      "command": "telegram-chat-bot-mcp",
       "env": {
         "TELEGRAM_BOT_TOKEN": "<YOUR_BOT_TOKEN>",
         "TELEGRAM_CHAT_ID": "<YOUR_CHAT_ID>"
@@ -632,7 +618,7 @@ npm test
 ### 일반적인 문제
 
 **MCP 서버가 연결되지 않음:**
-- `telegram-chat-bot-mcp`가 전역 설치되었거나 npx로 접근 가능한지 확인
+- `telegram-chat-bot-mcp`가 전역 설치되었는지 확인 (`npm install -g telegram-chat-bot-mcp`)
 - 환경변수가 올바르게 설정되었는지 확인
 - 설정 변경 후 AI 도구 재시작
 
