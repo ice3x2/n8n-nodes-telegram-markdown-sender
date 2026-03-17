@@ -1,11 +1,11 @@
-import { markdownToTelegramHTML } from '../tools/markdownToTelegram.js';
+import { convertMarkdown, ParseMode } from '../tools/markdownConverter.js';
 
 /**
  * Markdown Splitter Utility
  * Splits large markdown documents into chunks to avoid Telegram API length limits
  *
  * Strategy:
- * 1. Convert markdown to actual HTML to get real size
+ * 1. Convert markdown to target format (HTML or MarkdownV2) to get real size
  * 2. If >= 4000 chars (Telegram's 4096 limit - 96 safety margin), split the markdown
  * 3. Find split points (---, #-headers, or newlines)
  * 4. Add page numbers (1/5, 2/5, etc.)
@@ -20,15 +20,16 @@ export interface SplitMarkdownResult {
 }
 
 /**
- * Measure actual HTML size after markdown conversion
+ * Measure actual converted size after markdown conversion.
+ * Supports both HTML and MarkdownV2 modes.
  * This is more accurate than estimation because it accounts for:
- * - HTML tag overhead (<b>, <i>, <a>, <code>, etc.)
- * - Special character escaping (&amp;, &lt;, &gt;, &quot;, &#39;)
+ * - Tag overhead (HTML) or escape characters (MarkdownV2)
+ * - Special character escaping
  */
-function measureActualHtmlSize(markdown: string): number {
+function measureConvertedSize(markdown: string, parseMode: ParseMode = 'HTML'): number {
   try {
-    const html = markdownToTelegramHTML(markdown);
-    return html.length;
+    const converted = convertMarkdown(markdown, parseMode);
+    return converted.length;
   } catch (error) {
     // If conversion fails, use conservative estimate
     return markdown.length * 3;
@@ -81,16 +82,17 @@ function findSplitPoint(
 }
 
 /**
- * Split markdown into chunks considering actual HTML conversion size
+ * Split markdown into chunks considering actual converted size
  * @param markdown Original markdown text
+ * @param parseMode Target format for size measurement (default: 'HTML')
  * @returns Split result with chunks and metadata
  */
-export function splitMarkdown(markdown: string): SplitMarkdownResult {
+export function splitMarkdown(markdown: string, parseMode: ParseMode = 'HTML'): SplitMarkdownResult {
   const originalLength = markdown.length;
 
-  // Measure actual HTML size after conversion
+  // Measure actual converted size after conversion
   // This accounts for tag overhead and special character escaping
-  const actualHtmlLength = measureActualHtmlSize(markdown);
+  const actualHtmlLength = measureConvertedSize(markdown, parseMode);
 
   // Use Telegram's 4096 limit with 46-character safety margin
   // Actual threshold: 4050 characters of HTML
@@ -119,7 +121,7 @@ export function splitMarkdown(markdown: string): SplitMarkdownResult {
     // Keep growing the chunk until HTML size exceeds threshold
     while (chunkEndPos < markdown.length && chunkEndPos <= currentPos + 5000) {
       const testChunk = markdown.substring(currentPos, chunkEndPos);
-      const testHtmlLength = measureActualHtmlSize(testChunk);
+      const testHtmlLength = measureConvertedSize(testChunk);
 
       if (testHtmlLength > SPLIT_THRESHOLD) {
         // We've exceeded the threshold, try to find a split point before this
@@ -194,8 +196,8 @@ export function addPageNumbers(chunks: string[]): string[] {
  * Prepare markdown chunks for sequential sending
  * Includes splitting, page numbering, and validation
  */
-export function prepareMarkdownChunks(markdown: string): string[] {
-  const splitResult = splitMarkdown(markdown);
+export function prepareMarkdownChunks(markdown: string, parseMode: ParseMode = 'HTML'): string[] {
+  const splitResult = splitMarkdown(markdown, parseMode);
 
   if (!splitResult.isSplit) {
     // Single chunk, no page number needed

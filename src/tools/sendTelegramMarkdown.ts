@@ -1,5 +1,5 @@
 import { getTelegramAxios, TELEGRAM_MARKDOWN_TIMEOUT } from '../utils/axiosConfig.js';
-import { markdownToTelegramHTML } from './markdownToTelegram.js';
+import { convertMarkdown, ParseMode } from './markdownConverter.js';
 import { sendTelegramText } from './sendTelegramText.js';
 import { logger } from '../utils/logger.js';
 import { prepareMarkdownChunks, getSequentialSendDelay } from '../utils/markdownSplitter.js';
@@ -8,6 +8,7 @@ export interface SendTelegramMarkdownParams {
   markdown: string;
   chatId?: string;
   fallbackToText?: boolean;
+  parseMode?: ParseMode;
 }
 
 export interface SendTelegramMarkdownResult {
@@ -27,12 +28,13 @@ async function sendSingleMarkdown(
   markdownChunk: string,
   botToken: string,
   chatId: string,
-  fallbackToText: boolean
+  fallbackToText: boolean,
+  parseMode: ParseMode = 'HTML'
 ): Promise<number> {
-  // Step 1: Convert Markdown to HTML
-  let html: string;
+  // Step 1: Convert Markdown to target format
+  let converted: string;
   try {
-    html = markdownToTelegramHTML(markdownChunk);
+    converted = convertMarkdown(markdownChunk, parseMode);
   } catch (error) {
     if (fallbackToText) {
       logger.warn('sendTelegramMarkdown', 'markdown_parse_failed', {
@@ -65,8 +67,8 @@ async function sendSingleMarkdown(
     const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
     const payload = {
       chat_id: chatId,
-      text: html,
-      parse_mode: 'HTML'
+      text: converted,
+      parse_mode: parseMode
     };
 
     const telegramAxios = getTelegramAxios();
@@ -125,14 +127,14 @@ export async function sendTelegramMarkdown(
   botToken: string,
   defaultChatId: string
 ): Promise<SendTelegramMarkdownResult> {
-  const { markdown, chatId = defaultChatId, fallbackToText = true } = params;
+  const { markdown, chatId = defaultChatId, fallbackToText = true, parseMode = 'HTML' } = params;
 
   if (!markdown || markdown.trim() === '') {
     throw new Error('Markdown content is empty');
   }
 
   // Prepare chunks (splits large messages if needed)
-  const chunks = prepareMarkdownChunks(markdown);
+  const chunks = prepareMarkdownChunks(markdown, parseMode);
   const messageIds: number[] = [];
   const delay = getSequentialSendDelay();
 
@@ -149,7 +151,8 @@ export async function sendTelegramMarkdown(
         chunks[i],
         botToken,
         chatId,
-        fallbackToText
+        fallbackToText,
+        parseMode
       );
       messageIds.push(messageId);
 

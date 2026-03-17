@@ -1,8 +1,9 @@
 import { marked } from 'marked';
+import { escapeHTML } from '../utils/escapeUtils.js';
 
 /**
  * Convert Markdown to Telegram HTML format
- * 
+ *
  * @param markdown - Markdown text to convert
  * @returns HTML string suitable for Telegram
  * @throws Error if markdown is empty or parsing fails
@@ -56,7 +57,7 @@ export function markdownToTelegramHTML(markdown: string): string {
  */
 function headingToHTML(token: any): string {
   const depth = token.depth || 1;
-  const text = escapeHTML(token.text || '');
+  const text = processInlineMarkdown(token.text || '');
 
   if (depth === 1) return `<b>📌 ${text}</b>`;
   if (depth === 2) return `<b>${text}</b>`;
@@ -103,7 +104,7 @@ function codeToHTML(token: any): string {
  */
 function blockquoteToHTML(token: any): string {
   const text = processInlineMarkdown(token.text || '');
-  return `<i>❝ ${text}</i>`;
+  return `<blockquote>${text}</blockquote>`;
 }
 
 /**
@@ -142,51 +143,80 @@ function tableToHTML(token: any): string {
 }
 
 /**
- * Process inline markdown: **bold**, *italic*, `code`, [link](url), ![alt](url)
- * Properly escapes content within each markdown element
+ * Process inline markdown formatting using marked's inline token stream.
+ *
+ * Uses marked.lexer() to parse inline tokens, enabling proper nested formatting
+ * (e.g., **bold _italic_ bold**). Falls back to plain escaping for unrecognized tokens.
+ *
+ * Supports: **bold**, *italic*, __underline__, ~~strikethrough~~, ||spoiler||,
+ *           `code`, [link](url), ![alt](url)
  */
 function processInlineMarkdown(text: string): string {
-  // First escape HTML in raw text (but we'll re-process specific patterns)
-  // Instead, process patterns and escape their content
-
-  // `code` → <code>escaped_code</code> (escape first!)
-  text = text.replace(/`([^`]+)`/g, (match, code) => {
-    return `<code>${escapeHTML(code)}</code>`;
-  });
-
-  // **bold** → <b>escaped_text</b> (escape the content)
-  text = text.replace(/\*\*([^*]+)\*\*/g, (match, bold) => {
-    return `<b>${escapeHTML(bold)}</b>`;
-  });
-
-  // *italic* → <i>escaped_text</i> (escape the content)
-  text = text.replace(/\*([^*]+)\*/g, (match, italic) => {
-    return `<i>${escapeHTML(italic)}</i>`;
-  });
-
-  // [link](url) → <a href="url">link</a> (escape link text)
-  text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, linkText, url) => {
-    return `<a href="${escapeHTML(url)}">${escapeHTML(linkText)}</a>`;
-  });
-
-  // ![alt](url) → 🖼️ <a href="url">alt</a> (escape alt text and url)
-  text = text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, url) => {
-    return `🖼️ <a href="${escapeHTML(url)}">${escapeHTML(alt)}</a>`;
-  });
-
-  return text;
+  try {
+    const tokens = marked.lexer(text);
+    // marked wraps inline content in a paragraph token
+    if (tokens.length === 1 && tokens[0].type === 'paragraph' && (tokens[0] as any).tokens) {
+      return renderInlineTokens((tokens[0] as any).tokens);
+    }
+    // If not a simple paragraph, fall back to escaping
+    return escapeHTML(text);
+  } catch {
+    return escapeHTML(text);
+  }
 }
 
 /**
- * Escape HTML special characters for Telegram
- * Handles all special characters that could break HTML parsing
+ * Recursively render an array of marked inline tokens to Telegram HTML.
+ * After rendering all tokens, applies post-processing for patterns that
+ * marked doesn't natively support (e.g., ||spoiler||).
  */
-function escapeHTML(text: string): string {
-  // Order matters: & must be first to avoid double-escaping
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')  // Double quote
-    .replace(/'/g, '&#39;');  // Single quote / apostrophe
+function renderInlineTokens(tokens: any[]): string {
+  let result = tokens.map(token => renderInlineToken(token)).join('');
+  // Post-process: ||spoiler|| → <tg-spoiler> (across token boundaries)
+  result = result.replace(/\|\|([^|]+)\|\|/g, (_match: string, content: string) => {
+    return `<tg-spoiler>${content}</tg-spoiler>`;
+  });
+  return result;
 }
+
+/**
+ * Render a single marked inline token to Telegram HTML.
+ *
+ * Distinguishes __underline__ from **bold** by inspecting the raw marker.
+ * Handles spoiler (||text||) via regex on text nodes since marked doesn't
+ * natively support it.
+ */
+function renderInlineToken(token: any): string {
+  switch (token.type) {
+    case 'strong': {
+      const inner = renderInlineTokens(token.tokens || []);
+      // Distinguish __underline__ from **bold** via raw marker
+      if (token.raw && token.raw.startsWith('__')) {
+        return `<u>${inner}</u>`;
+      }
+      return `<b>${inner}</b>`;
+    }
+    case 'em':
+      return `<i>${renderInlineTokens(token.tokens || [])}</i>`;
+    case 'codespan':
+      return `<code>${escapeHTML(token.text)}</code>`;
+    case 'del':
+      return `<s>${renderInlineTokens(token.tokens || [])}</s>`;
+    case 'link':
+      return `<a href="${escapeHTML(token.href)}">${renderInlineTokens(token.tokens || [])}</a>`;
+    case 'image':
+      return `🖼️ <a href="${escapeHTML(token.href)}">${escapeHTML(token.text)}</a>`;
+    case 'br':
+      return '\n';
+    case 'escape':
+      return escapeHTML(token.text);
+    case 'text':
+      return escapeHTML(token.text);
+    case 'html':
+      // marked parses stray HTML tags as html tokens — escape them
+      return escapeHTML(token.text);
+    default:
+      return escapeHTML(token.raw || token.text || '');
+  }
+}
+

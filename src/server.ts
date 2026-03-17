@@ -6,6 +6,7 @@ import { sendTelegramMarkdown } from './tools/sendTelegramMarkdown.js';
 import { sendTelegramWithButtons } from './tools/sendTelegramWithButtons.js';
 import { sendTelegramPhoto } from './tools/sendTelegramPhoto.js';
 import { markdownToTelegramHTML } from './tools/markdownToTelegram.js';
+import { convertMarkdown } from './tools/markdownConverter.js';
 import { logger } from './utils/logger.js';
 
 /**
@@ -149,7 +150,7 @@ export async function startServer() {
   );
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const sendMarkdownHandler: any = async ({ markdown, fallbackToText }: { markdown: string; fallbackToText?: boolean }) => {
+  const sendMarkdownHandler: any = async ({ markdown, fallbackToText, parseMode }: { markdown: string; fallbackToText?: boolean; parseMode?: 'HTML' | 'MarkdownV2' }) => {
     try {
       if (!telegramBotToken || !telegramChatId) {
         logger.error('server', 'send_failed', { error: 'Bot token and chat ID not configured' });
@@ -159,7 +160,7 @@ export async function startServer() {
         };
       }
       const result = await sendTelegramMarkdown(
-        { markdown, fallbackToText },
+        { markdown, fallbackToText, parseMode },
         telegramBotToken,
         telegramChatId
       );
@@ -180,10 +181,11 @@ export async function startServer() {
     'send_telegram_markdown',
     {
       title: 'Send Telegram Markdown',
-      description: 'Convert Markdown to Telegram HTML and send. Falls back to plain text on failure.',
+      description: 'Convert Markdown to Telegram format and send. Supports HTML (default) and MarkdownV2. Falls back to plain text on failure.',
       inputSchema: {
         markdown: z.string().describe('Markdown content to convert and send'),
-        fallbackToText: z.boolean().optional().describe('Fall back to plain text if Markdown conversion fails')
+        fallbackToText: z.boolean().optional().describe('Fall back to plain text if conversion fails'),
+        parseMode: z.enum(['HTML', 'MarkdownV2']).optional().describe('Output format: HTML (default, recommended) or MarkdownV2')
       }
     },
     sendMarkdownHandler
@@ -313,6 +315,36 @@ export async function startServer() {
       }
     },
     markdownConverter
+  );
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const convertMarkdownHandler: any = async ({ markdown, parseMode = 'HTML' }: { markdown: string; parseMode?: 'HTML' | 'MarkdownV2' }) => {
+    try {
+      const result = convertMarkdown(markdown, parseMode);
+      return {
+        content: [{ type: 'text', text: result }]
+      };
+    } catch (err: unknown) {
+      const e = err as Error;
+      logger.error('server', 'conversion_failed', { error: e.message });
+      return {
+        content: [{ type: 'text', text: `Error: ${e.message}` }],
+        isError: true
+      };
+    }
+  };
+
+  server.registerTool(
+    'convert_markdown',
+    {
+      title: 'Convert Markdown to Telegram Format',
+      description: 'Convert Markdown to Telegram HTML or MarkdownV2 format',
+      inputSchema: {
+        markdown: z.string().describe('Markdown content to convert'),
+        parseMode: z.enum(['HTML', 'MarkdownV2']).optional().describe('Output format (default: HTML)')
+      }
+    },
+    convertMarkdownHandler
   );
 
   // Use stdio transport for stdin/stdout integration
