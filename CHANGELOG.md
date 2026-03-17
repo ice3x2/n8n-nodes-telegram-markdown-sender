@@ -5,6 +5,55 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.17] - 2026-03-17
+
+### Added
+- **Telegram MarkdownV2 native output support**: Full dual-mode pipeline (HTML / MarkdownV2)
+  - New module: `markdownToMarkdownV2.ts` — marked token-based Markdown → MarkdownV2 converter
+  - New module: `markdownConverter.ts` — dual-mode router selecting HTML or MarkdownV2 pipeline
+  - New module: `escapeUtils.ts` — centralized HTML & MarkdownV2 escape functions
+  - `parseMode` parameter added to `send_telegram_markdown` and `convert_markdown` tools
+  - New MCP tool: `convert_markdown` — Markdown conversion utility (HTML / MarkdownV2)
+- **Full Telegram entity coverage**: underline (`__`), strikethrough (`~~`), spoiler (`||`), native blockquote (`>`)
+- **Nested formatting support**: Inline parser rewritten from regex-based to marked token-based for correct nesting
+- **Message splitter dual-mode**: `markdownSplitter.ts` now supports both HTML and MarkdownV2 output
+- **Unit & integration tests**: 154 tests total (19 new integration + unit test expansion)
+  - `escapeUtils.test.ts`, `markdownToMarkdownV2.test.ts`, `markdownConverter.test.ts`
+  - `sendMarkdown.e2e.ts`, `sendMarkdownV2.e2e.ts`, `sendText.e2e.ts`
+  - `markdownToTelegram.test.ts`, `markdownSplitter.test.ts`, `sendTelegramText.test.ts`
+- **Research & planning docs**: `docs/markdownv2-support-research.md`, `docs/plan/markdown2/` (9 plan files)
+
+### Changed
+- **README.md overhaul**: Removed npx installation method, unified to `npm install -g` direct execution
+  - All MCP client examples (Claude Desktop, Claude Code, VS Code, Cursor, Windsurf) use direct command
+  - Added update instructions (`npm update -g telegram-chat-bot-mcp`)
+  - Updated tool count (5 → 6), added parse mode selection guide
+  - Added Architecture section, HTML vs MarkdownV2 comparison table
+- **Inline parser migration**: `markdownToTelegram.ts` rewritten from regex-based to marked token-based parsing
+- **Security**: Added `.env.*` pattern to `.gitignore`
+
+### 추가됨
+- **Telegram MarkdownV2 네이티브 출력 지원**: HTML / MarkdownV2 듀얼 모드 파이프라인
+  - 새 모듈: `markdownToMarkdownV2.ts` — marked 토큰 기반 Markdown → MarkdownV2 변환기
+  - 새 모듈: `markdownConverter.ts` — HTML 또는 MarkdownV2 파이프라인을 선택하는 듀얼 모드 라우터
+  - 새 모듈: `escapeUtils.ts` — HTML 및 MarkdownV2 이스케이프 함수 중앙화
+  - `send_telegram_markdown`과 `convert_markdown` 도구에 `parseMode` 파라미터 추가
+  - 새 MCP 도구: `convert_markdown` — Markdown 변환 유틸리티 (HTML / MarkdownV2)
+- **전체 Telegram 엔티티 지원**: 밑줄(`__`), 취소선(`~~`), 스포일러(`||`), 네이티브 인용(`>`)
+- **중첩 포맷팅 지원**: 인라인 파서를 정규식 기반에서 marked 토큰 기반으로 전환하여 정확한 중첩 처리
+- **메시지 분할기 듀얼 모드**: `markdownSplitter.ts`가 HTML과 MarkdownV2 출력 모두 지원
+- **단위 및 통합 테스트**: 총 154개 테스트 (신규 통합 19개 + 단위 테스트 확장)
+- **연구 및 계획 문서**: `docs/markdownv2-support-research.md`, `docs/plan/markdown2/` (계획 문서 9개)
+
+### 변경됨
+- **README.md 개편**: npx 설치 방식 제거, `npm install -g` 직접 실행 방식으로 통일
+  - 모든 MCP 클라이언트 예시 (Claude Desktop, Claude Code, VS Code, Cursor, Windsurf)에서 직접 명령어 사용
+  - 업데이트 방법 추가 (`npm update -g telegram-chat-bot-mcp`)
+  - 도구 수 업데이트 (5개 → 6개), 파싱 모드 선택 가이드 추가
+  - 아키텍처 섹션, HTML vs MarkdownV2 비교표 추가
+- **인라인 파서 마이그레이션**: `markdownToTelegram.ts`를 정규식 기반에서 marked 토큰 기반 파싱으로 재작성
+- **보안**: `.gitignore`에 `.env.*` 패턴 추가
+
 ## [0.1.16] - 2025-11-13
 
 ### Fixed
@@ -28,7 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Windows MCP platform compatibility issue**: Removed @esbuild/linux-x64 from dependencies
   - Root cause: Linux-only binary package (@esbuild/linux-x64) was required in all environments
-  - Issue: npm EBADPLATFORM error when installing on Windows systems
+  - Issue: npm EBADPLATFORM error when installing on Windows systems``
   - Impact: MCP server initialization failed in Windows-based IDEs (VS Code, Cursor, Copilot)
   - Solution: Removed platform-specific dependency, allowing esbuild to handle platform detection
   - Result: npm install now works seamlessly on both Windows and Linux environments
@@ -71,7 +120,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Threshold: 4050 characters (4096 - 46 safety margin)
 - **HTML parsing failures**: Improved error handling when markdown-to-HTML conversion fails
   - Try-catch fallback to plain text conversion
-  - Graceful degradation instead of message send failure
+  - Graceful degradation instead of message send failure``
 
 ### Changed
 - **Logging system consolidation**: All logging now consolidated to console output
