@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60">
+  <!-- Background circle - Telegram blue -->
+  <circle cx="30" cy="30" r="28" fill="#0088cc"/>
+  <!-- Telegram paper plane -->
+  <path d="M13.5 28.8L39.2 18c1.2-.5 2.3.7 1.8 1.9l-7.5 22.5c-.4 1.2-2 1.4-2.7.3l-4.2-6.3-7.8 3.9c-.8.4-1.7-.3-1.5-1.2l1.5-7.5-5.3-2.8z" fill="#fff" opacity="0.95"/>
+  <path d="M25.6 36.4l-1.2-7.2 14.4-11.4-13.2 18.6z" fill="#c8daea"/>
+  <path d="M24.4 29.2l-5.4 6.6 1.5-7.5 3.9.9z" fill="#a9c9dd"/>
+  <!-- Markdown "M" badge -->
+  <circle cx="46" cy="14" r="10" fill="#fff" stroke="#0088cc" stroke-width="1.5"/>
+  <text x="46" y="18.5" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="bold" fill="#0088cc" text-anchor="middle">M</text>
+</svg>
